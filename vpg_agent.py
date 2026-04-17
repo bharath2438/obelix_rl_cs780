@@ -44,7 +44,6 @@ _frames: Optional[deque] = None
 _escape_sequence: List[str] = []
 
 def reset_agent():
-    """Clears short-term memory and reflexes at the start of a new episode."""
     global _frames, _escape_sequence
     _frames = None
     _escape_sequence = []
@@ -77,7 +76,6 @@ def policy(obs: np.ndarray, rng: np.random.Generator) -> str:
     global _frames, _escape_sequence
     _load_once()
 
-    # --- THE HEURISTIC SHIELD ---
     if obs[17] == 1 and not _escape_sequence:
         _escape_sequence = ["L45", "L45", "L45", "L45", "FW", "FW"]
     
@@ -87,9 +85,6 @@ def policy(obs: np.ndarray, rng: np.random.Generator) -> str:
         else:
             _frames.append(obs)
         return _escape_sequence.pop(0)
-    # ----------------------------
-
-    # Manage standard POMDP Frame Stacking
     if _frames is None:
         _frames = deque([obs] * FRAME_STACK, maxlen=FRAME_STACK)
     else:
@@ -98,7 +93,6 @@ def policy(obs: np.ndarray, rng: np.random.Generator) -> str:
     stacked_obs = np.concatenate(_frames, axis=0)
     x = torch.tensor(stacked_obs, dtype=torch.float32).unsqueeze(0)
     
-    # Deterministic evaluation via argmax
     logits = _model.get_action_logits(x).squeeze(0).cpu().numpy()
     best_action_idx = int(np.argmax(logits))
 
